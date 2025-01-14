@@ -1,5 +1,5 @@
 // Gallery management
-class Gallery {
+export class Gallery {
   constructor() {
     this.images = [];
     this.currentTab = 'recent';

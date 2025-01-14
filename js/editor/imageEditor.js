@@ -1,5 +1,4 @@
-// Core image editing functionality
-class ImageEditor {
+export class ImageEditor {
   constructor() {
     this.currentImage = null;
     this.originalImageData = null;

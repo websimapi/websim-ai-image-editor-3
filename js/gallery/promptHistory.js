@@ -1,5 +1,5 @@
 // Prompt history management
-class PromptHistory {
+export class PromptHistory {
   constructor(gallery) {
     this.gallery = gallery;
   }

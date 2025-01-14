@@ -1,17 +1,25 @@
 // Main application initialization
-document.addEventListener('DOMContentLoaded', () => {
-  const editor = new ImageEditor();
-  const gallery = new Gallery();
+document.addEventListener('DOMContentLoaded', async () => {
+  // Import the websocket connection singleton
+  const { websimConnection } = await import('./websocket.js');
+  
+  // Initialize editor and gallery with the room instance
+  const editor = new ImageEditor(websimConnection.room);
+  const gallery = new Gallery(websimConnection.room);
   
   // Initialize components
   editor.init();
-  gallery.init();
+  await gallery.init();
   
   // Setup event listeners
   setupEventListeners(editor, gallery);
 });
 
 class ImageEditor {
+  constructor(room) {
+    this.room = room;
+  }
+
   init() {
     const canvas = document.getElementById('editCanvas');
     const ctx = canvas.getContext('2d');
@@ -46,117 +54,43 @@ class ImageEditor {
 }
 
 class Gallery {
-  init() {
-    const galleryEl = document.getElementById('gallery');
-    let images = [...galleryImages];
-    
-    if (currentUserFilter) {
-      images = images.filter(img => {
-        const isCreator = img.username === currentUserFilter;
-        const hasModifications = img.promptHistory?.some(entry => 
-          entry.username === currentUserFilter
-        );
-        return isCreator || hasModifications;
-      });
-    } else if (currentSearch) {
-      const searchLower = currentSearch.toLowerCase();
-      images = images.filter(img => 
-        img.prompt.toLowerCase().includes(searchLower) || 
-        img.username.toLowerCase().includes(searchLower)
-      );
-    }
+  constructor(room) {
+    this.room = room;
+  }
 
-    if (currentUserFilter) {
-      document.getElementById('userFilterInfo').style.display = 'flex';
-      document.getElementById('userFilterName').textContent = currentUserFilter;
-    } else {
-      document.getElementById('userFilterInfo').style.display = 'none';
-    }
-
-    switch (currentTab) {
-      case 'popular':
-        images.sort((a, b) => (b.views || 0) - (a.views || 0));
-        break;
-      case 'my':
-        images = images.filter(img => {
-          const isOriginalCreator = img.username === room.party.client.username;
-          const hasModifications = img.promptHistory?.some(entry => 
-            entry.username === room.party.client.username && 
-            entry.timestamp !== img.created_at
-          );
-          return isOriginalCreator || hasModifications;
-        });
-        break;
-      default:
-        images.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-    }
-
-    const start = (currentPage - 1) * itemsPerPage;
-    const end = start + itemsPerPage;
-    const paginatedImages = images.slice(start, end);
-
-    if (paginatedImages.length === 0) {
-      galleryEl.innerHTML = `
-        <div class="no-results">
-          ${currentUserFilter ? 'No images found by this user' : currentSearch ? 'No images found matching your search' : 'No images available'}
-        </div>
-      `;
-      document.getElementById('prevPage').disabled = true;
-      document.getElementById('nextPage').disabled = true;
-      document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${Math.ceil(images.length / itemsPerPage)}`;
-      return;
-    }
-
-    galleryEl.innerHTML = paginatedImages.map(img => `
-      <div class="gallery-item">
-        <div 
-          class="gallery-item-image" 
-          style="background-image: url('${img.imageUrl}')"
-          onclick="loadGalleryImage('${img.id}')"
-          role="img" 
-          aria-label="${img.prompt}"
-        ></div>
-        <div class="metadata">
-          <div class="image-title" ${img.username === room.party.client.username ? 'onclick="editTitle(\'' + img.id + '\')"' : ''}>
-            ${img.title || img.prompt}
-            ${img.username === room.party.client.username ? '<span class="edit-icon">✎</span>' : ''}
-          </div>
-          <div>${img.modified ? '(Remix)' : ''}</div>
-          <div class="prompt-history">
-            ${renderPromptHistory(img)}
-          </div>
-          <div>by ${img.username}</div>
-          <div>${new Date(img.created_at).toLocaleDateString()}</div>
-        </div>
-        <div class="stats">
-          <span>${img.views || 0} views</span>
-          <span>${img.uses || 0} uses</span>
-        </div>
-        ${img.username === room.party.client.username ? `
-          <div class="gallery-item-controls">
-            <button class="edit-button" onclick="editImage('${img.id}')" title="Edit Image">
-              <svg viewBox="0 0 24 24">
-                <path d="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z"/>
-              </svg>
-            </button>
-            <button class="delete-button" onclick="deleteImage('${img.id}')" title="Delete Image">
-              <svg viewBox="0 0 24 24">
-                <path d="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z"/>
-              </svg>
-            </button>
-          </div>
-        ` : ''}
-      </div>
-    `).join('');
-    
-    document.getElementById('prevPage').disabled = currentPage === 1;
-    document.getElementById('nextPage').disabled = currentPage === Math.ceil(images.length / itemsPerPage);
-    document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${Math.ceil(images.length / itemsPerPage)}`;
+  async init() {
+    galleryImages = await this.room.collection('gallery_images').getList();
+    this.room.collection('gallery_images').subscribe(images => {
+      galleryImages = images;
+      renderGallery();
+    });
+    renderGallery();
   }
 }
 
 function setupEventListeners(editor, gallery) {
-  // ...existing event listener setup...
+  document.getElementById('promptInput').addEventListener('keypress', function (e) {
+    if (e.key === 'Enter') {
+      generateImage();
+    }
+  });
+
+  document.getElementById('colorPicker').addEventListener('input', function (e) {
+    document.getElementById('colorPreview').style.backgroundColor = e.target.value;
+    document.getElementById('colorValue').textContent = e.target.value.toUpperCase();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.shiftKey) editor.isShiftPressed = true;
+    if (e.ctrlKey) editor.isCtrlPressed = true;
+  });
+
+  document.addEventListener('keyup', function (e) {
+    if (!e.shiftKey) editor.isShiftPressed = false;
+    if (!e.ctrlKey) editor.isCtrlPressed = false;
+  });
+
+  // Add other event listeners as needed
 }
 
 function handleCanvasClick(e) {
@@ -165,13 +99,13 @@ function handleCanvasClick(e) {
   const x = (e.clientX - rect.left) * (canvas.width / rect.width);
   const y = (e.clientY - rect.top) * (canvas.height / rect.height);
 
-  if (!isShiftPressed && !isCtrlPressed) {
+  if (!editor.isShiftPressed && !editor.isCtrlPressed) {
     currentSelection = null;
   }
   const imageData = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
   const newSelection = magicWandSelect(imageData, Math.round(x), Math.round(y), 32);
 
-  if (isShiftPressed || isCtrlPressed) {
+  if (editor.isShiftPressed || editor.isCtrlPressed) {
     if (currentSelection) {
       for (let i = 0; i < currentSelection.length; i++) {
         currentSelection[i] = currentSelection[i] || newSelection[i];
@@ -338,33 +272,6 @@ function clearUserFilter() {
   renderGallery();
 }
 
-let room;
-let galleryImages = [];
-let currentTab = 'recent';
-let currentPage = 1;
-let itemsPerPage = 10;
-let currentEditId = null;
-let currentSearch = '';
-let currentImage = null;
-let originalImageData = null;
-let currentSelection = null;
-let isShiftPressed = false;
-let isCtrlPressed = false;
-let selectionCanvas = null;
-let selectionCtx = null;
-let currentTextPosition = null;
-let textPreview = null;
-let currentUserFilter = null;
-
-async function initGallery() {
-  galleryImages = await room.collection('gallery_images').getList();
-  room.collection('gallery_images').subscribe(images => {
-    galleryImages = images;
-    renderGallery();
-  });
-  renderGallery();
-}
-
 function renderGallery() {
   const galleryEl = document.getElementById('gallery');
   let images = [...galleryImages];
@@ -473,7 +380,26 @@ function renderGallery() {
   document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${Math.ceil(images.length / itemsPerPage)}`;
 }
 
+let room;
+let galleryImages = [];
+let currentTab = 'recent';
+let currentPage = 1;
+let itemsPerPage = 10;
+let currentEditId = null;
+let currentSearch = '';
+let currentImage = null;
+let originalImageData = null;
+let currentSelection = null;
+let editor = null;
+let isShiftPressed = false;
+let isCtrlPressed = false;
+let selectionCanvas = null;
+let selectionCtx = null;
+let currentTextPosition = null;
+let textPreview = null;
+let currentUserFilter = null;
+
 window.addEventListener('load', async () => {
-  room = new WebsimSocket();
-  await initGallery();
+  const { websimConnection } = await import('./websocket.js');
+  room = websimConnection.room;
 });

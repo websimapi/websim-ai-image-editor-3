@@ -1,5 +1,4 @@
-// Text tool functionality
-class TextTool {
+export class TextTool {
   constructor(editor) {
     this.editor = editor;
     this.currentPosition = null;

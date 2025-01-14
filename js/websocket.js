@@ -1,15 +1,15 @@
 // WebSocket connection handling 
 class WebsimConnection {
   constructor() {
-    this.room = new WebsimSocket();
+    this.room = null;
     this.init();
   }
 
-  init() {
-    // Connection initialization logic can be added here
-    // For example, establishing a connection, setting up event listeners, etc.
-    this.room.connect();
+  async init() {
+    this.room = new WebsimSocket();
+    // WebsimSocket doesn't need explicit connect() - it connects automatically
   }
 }
 
-const websimConnection = new WebsimConnection();
+// Export a singleton instance
+export const websimConnection = new WebsimConnection();

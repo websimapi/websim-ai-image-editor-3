@@ -1,5 +1,4 @@
-// Selection tool functionality
-class SelectionTool {
+export class SelectionTool {
   constructor(editor) {
     this.editor = editor;
     this.isShiftPressed = false;
