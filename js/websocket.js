@@ -1,5 +1,5 @@
 // WebSocket connection handling 
-export class WebsimConnection {
+class WebsimConnection {
   constructor() {
     this.room = null;
     this.init();
@@ -7,6 +7,7 @@ export class WebsimConnection {
 
   async init() {
     this.room = new WebsimSocket();
+    await this.room.ready; // Wait for connection to be ready
   }
 }
 

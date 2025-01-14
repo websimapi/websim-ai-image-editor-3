@@ -1,5 +1,6 @@
 export class ImageEditor {
-  constructor() {
+  constructor(room) {
+    this.room = room;
     this.currentImage = null;
     this.originalImageData = null;
     this.currentSelection = null;

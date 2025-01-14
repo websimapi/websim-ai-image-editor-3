@@ -1,6 +1,8 @@
 // Gallery management
 export class Gallery {
-  constructor() {
+  constructor(room) {
+    // Store room instance passed in constructor
+    this.room = room;
     this.images = [];
     this.currentTab = 'recent';
     this.currentPage = 1;
@@ -9,9 +11,10 @@ export class Gallery {
     this.currentUserFilter = null;
   }
 
-  async init(room) {
-    this.images = await room.collection('gallery_images').getList();
-    room.collection('gallery_images').subscribe(images => {
+  async init() {
+    // Now this.room is defined from constructor
+    this.images = await this.room.collection('gallery_images').getList();
+    this.room.collection('gallery_images').subscribe(images => {
       this.images = images;
       this.render();
     });
@@ -51,9 +54,9 @@ export class Gallery {
         break;
       case 'my':
         images = images.filter(img => {
-          const isOriginalCreator = img.username === room.party.client.username;
+          const isOriginalCreator = img.username === this.room.party.client.username;
           const hasModifications = img.promptHistory?.some(entry => 
-            entry.username === room.party.client.username && 
+            entry.username === this.room.party.client.username && 
             entry.timestamp !== img.created_at
           );
           return isOriginalCreator || hasModifications;
@@ -89,9 +92,9 @@ export class Gallery {
           aria-label="${img.prompt}"
         ></div>
         <div class="metadata">
-          <div class="image-title" ${img.username === room.party.client.username ? 'onclick="editTitle(\'' + img.id + '\')"' : ''}>
+          <div class="image-title" ${img.username === this.room.party.client.username ? 'onclick="editTitle(\'' + img.id + '\')"' : ''}>
             ${img.title || img.prompt}
-            ${img.username === room.party.client.username ? '<span class="edit-icon">✎</span>' : ''}
+            ${img.username === this.room.party.client.username ? '<span class="edit-icon">✎</span>' : ''}
           </div>
           <div>${img.modified ? '(Remix)' : ''}</div>
           <div class="prompt-history">
@@ -104,7 +107,7 @@ export class Gallery {
           <span>${img.views || 0} views</span>
           <span>${img.uses || 0} uses</span>
         </div>
-        ${img.username === room.party.client.username ? `
+        ${img.username === this.room.party.client.username ? `
           <div class="gallery-item-controls">
             <button class="edit-button" onclick="editImage('${img.id}')" title="Edit Image">
               <svg viewBox="0 0 24 24">
@@ -126,7 +129,7 @@ export class Gallery {
     document.getElementById('pageInfo').textContent = `Page ${this.currentPage} of ${Math.ceil(images.length / this.itemsPerPage)}`;
   }
 
-  async showTab(tab, room) {
+  async showTab(tab) {
     this.currentTab = tab;
     document.querySelectorAll('.gallery-tab').forEach(el => {
       el.classList.toggle('active', el.textContent.toLowerCase().includes(tab));
@@ -139,11 +142,11 @@ export class Gallery {
     this.render();
   }
 
-  async loadImage(id, room) {
+  async loadImage(id) {
     const image = this.images.find(img => img.id === id);
     if (!image) return;
     
-    await room.collection('gallery_images').update(id, {
+    await this.room.collection('gallery_images').update(id, {
       views: (image.views || 0) + 1,
       uses: (image.uses || 0) + 1
     });

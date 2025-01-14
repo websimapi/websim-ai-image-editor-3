@@ -1,25 +1,25 @@
-// Main application initialization
+import { websimConnection } from './websocket.js';
 import { ImageEditor } from './editor/imageEditor.js';
 import { Gallery } from './gallery/gallery.js';
-import { websimConnection } from './websocket.js';
 
 class App {
   constructor() {
     this.editor = null;
     this.gallery = null;
-    this.room = null;
   }
 
   async init() {
-    this.room = websimConnection.room;
-    this.editor = new ImageEditor(this.room);
-    this.gallery = new Gallery(this.room);
+    // Wait for websocket connection to be ready
+    await websimConnection.room.ready;
+    
+    this.editor = new ImageEditor(websimConnection.room);
+    this.gallery = new Gallery(websimConnection.room);
 
     await this.gallery.init();
     this.editor.init();
     this.setupEventListeners();
 
-    // Expose necessary functions globally
+    // Add window level functions
     window.generateImage = this.generateImage.bind(this);
     window.handleImageUpload = this.handleImageUpload.bind(this);
     window.addToGallery = this.addToGallery.bind(this);
@@ -30,9 +30,9 @@ class App {
     window.generateSelectionFill = () => this.editor.generateSelectionFill();
     window.commitText = () => this.editor.textTool.commitText();
     window.cancelText = () => this.editor.textTool.cancelText();
-    window.showGalleryTab = (tab) => this.gallery.showTab(tab);
+    window.showGalleryTab = (tab) => this.gallery.showTab(tab); 
     window.changePage = (delta) => this.gallery.changePage(delta);
-    window.filterGallery = () => this.gallery.filter(document.getElementById('gallerySearch').value);
+    window.filterGallery = () => this.gallery.filter();
     window.loadGalleryImage = (id) => this.gallery.loadImage(id);
     window.showUserGallery = (username) => this.gallery.showUserGallery(username);
     window.clearUserFilter = () => this.gallery.clearUserFilter();
@@ -112,7 +112,7 @@ class App {
         this.editor.currentImage = generatedImage;
         
         try {
-          await this.room.collection('gallery_images').create({
+          await websimConnection.room.collection('gallery_images').create({
             prompt: fullPrompt,
             imageUrl: generatedImage.src, 
             views: 0,
@@ -120,7 +120,7 @@ class App {
             promptHistory: [{
               prompt: fullPrompt,
               timestamp: new Date().toISOString(),
-              username: this.room.party.client.username
+              username: websimConnection.room.party.client.username
             }]
           });
           
@@ -140,7 +140,7 @@ class App {
     const file = event.target.files[0];
     if (file) {
       try {
-        const imageUrl = await websim.upload(file);
+        const imageUrl = await websimConnection.upload(file);
         
         const uploadedImage = new Image();
         uploadedImage.onload = () => {
@@ -149,7 +149,7 @@ class App {
         };
         uploadedImage.src = URL.createObjectURL(file);
         
-        await this.room.collection('gallery_images').create({
+        await websimConnection.room.collection('gallery_images').create({
           imageUrl: imageUrl,
           prompt: file.name,
           views: 0,
@@ -177,7 +177,7 @@ class App {
       );
       
       if (sourceImage) {
-        await this.room.collection('gallery_images').update(sourceImage.id, {
+        await websimConnection.room.collection('gallery_images').update(sourceImage.id, {
           uses: (sourceImage.uses || 0) + 1,
           views: (sourceImage.views || 0) + 1
         });
@@ -193,14 +193,14 @@ class App {
       promptHistory.push({
         prompt: fullPrompt,
         timestamp: new Date().toISOString(),
-        username: this.room.party.client.username
+        username: websimConnection.room.party.client.username
       });
       
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
       const file = new File([blob], 'edited-image.png', { type: 'image/png' });
-      const imageUrl = await websim.upload(file);
+      const imageUrl = await websimConnection.upload(file);
       
-      await this.room.collection('gallery_images').create({
+      await websimConnection.room.collection('gallery_images').create({
         prompt: fullPrompt,
         title: fullPrompt,
         imageUrl: imageUrl,
@@ -229,7 +229,7 @@ class App {
 }
 
 // Initialize app
-document.addEventListener('DOMContentLoaded', async () => {
+window.addEventListener('DOMContentLoaded', async () => {
   const app = new App();
   await app.init();
 });
