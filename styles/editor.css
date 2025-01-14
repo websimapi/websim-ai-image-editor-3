@@ -1,0 +1,118 @@
+/* Image editor specific styles */
+.image-container {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: rgba(255,255,255,0.1);
+  border-radius: 10px;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.editor-controls {
+  margin-top: 1rem;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  background: rgba(255,255,255,0.05);
+  padding: 1rem;
+  border-radius: 8px;
+}
+
+.color-display {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 5px;
+  margin-left: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+  justify-content: center;
+}
+
+.color-preview {
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  border: 2px solid white;
+  margin-right: 8px;
+}
+
+.color-value {
+  color: white;
+  font-family: monospace;
+}
+
+.tool-group {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  background: rgba(255,255,255,0.05);
+  padding: 8px;
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+
+.tool-button {
+  padding: 0.6rem;
+  background: #2196F3;
+  border: none;
+  border-radius: 5px;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tool-button svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.tool-button:hover {
+  background: #1976D2;
+  transform: translateY(-1px);
+}
+
+.tool-button.active {
+  background: #1565C0;
+  box-shadow: 0 0 10px rgba(25,118,210,0.4);
+}
+
+.fill-image-prompt {
+  width: 100%;
+  margin-top: 1rem;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.generated-image {
+  max-width: 100%;
+  max-height: 400px;
+  object-fit: contain;
+}
+
+canvas {
+  max-width: 100%;
+  max-height: 400px;
+  object-fit: contain;
+  display: none;
+}
+
+canvas.magic-wand {
+  cursor: crosshair;
+}

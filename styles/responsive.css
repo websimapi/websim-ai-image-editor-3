@@ -1,0 +1,61 @@
+/* Responsive design styles */
+@media (max-width: 600px) {
+  body {
+    padding: 1rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .input-group {
+    gap: 6px;
+  }
+
+  input, select {
+    padding: 0.8rem;
+    font-size: 0.9rem;
+  }
+
+  .tool-group {
+    gap: 0.5rem;
+  }
+
+  .editor-controls {
+    gap: 0.5rem;
+  }
+
+  .color-picker {
+    width: 40px;
+    height: 40px;
+  }
+
+  .color-preview {
+    width: 20px;
+    height: 20px;
+  }
+
+  .image-container {
+    padding: 0.5rem;
+  }
+
+  .generated-image {
+    max-height: 400px;
+  }
+
+  canvas {
+    max-height: 400px;
+  }
+}
+
+@media (max-width: 600px) {
+  .gallery-header {
+    flex-direction: column;
+  }
+
+  .search-container {
+    width: 100%;
+    max-width: none;
+  }
+}
